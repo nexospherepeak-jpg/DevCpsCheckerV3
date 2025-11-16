@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced CPS Test</title>
+<style>
+  body { font-family: Arial; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background:#111; color:white; }
+  h1 { font-size: 40px; margin-bottom: 10px; }
+  #clickArea { width:300px; height:300px; background:#222; border-radius:20px; display:flex; justify-content:center; align-items:center; font-size:25px; cursor:pointer; border:3px solid cyan; transition:0.1s; user-select:none; }
+  #clickArea:active { transform:scale(0.97); background:#333; }
+  #stats { margin-top:20px; font-size:20px; text-align:center; }
+  button { margin-top:20px; padding:10px 20px; font-size:18px; background:cyan; border:none; border-radius:8px; cursor:pointer; color:black; font-weight:bold; }
+  button:hover { background:#7fffff; }
+  canvas { margin-top:20px; background:#000; border:2px solid cyan; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<h1>Advanced CPS Test</h1>
+
+<div id="clickArea">Click Me!</div>
+
+<div id="stats">
+Clicks: <span id="clicks">0</span> | 
+Time: <span id="timer">0.0</span>s | 
+CPS: <span id="cps">0</span><br>
+Suspicion: <span id="suspicion">Low</span> | 
+Likely: <span id="likely">Human</span>
+</div>
+
+<button onclick="resetTest()">Reset</button>
+
+<canvas id="graph" width="600" height="200"></canvas>
+
+<script>
+let clicks = 0;
+let startTime = null;
+let timerInterval = null;
+let cpsHistory = [];
+
+const clickArea = document.getElementById("clickArea");
+const clicksText = document.getElementById("clicks");
+const timerText = document.getElementById("timer");
+const cpsText = document.getElementById("cps");
+const suspicionText = document.getElementById("suspicion");
+const likelyText = document.getElementById("likely");
+const canvas = document.getElementById("graph");
+const ctx = canvas.getContext("2d");
+
+clickArea.addEventListener("click", () => {
+  clicks++;
+  if (!startTime) {
+    startTime = Date.now();
+    timerInterval = setInterval(updateTime, 50);
+  }
+  clicksText.textContent = clicks;
+  updateCPS();
+});
+
+function updateTime() {
+  const elapsed = (Date.now() - startTime) / 1000;
+  timerText.textContent = elapsed.toFixed(1);
+  updateCPS();
+  drawGraph();
+}
+
+function updateCPS() {
+  if (!startTime) return;
+  const elapsed = (Date.now() - startTime) / 1000;
+  const cps = clicks / elapsed;
+  cpsText.textContent = cps.toFixed(2);
+  cpsHistory.push(cps);
+
+  // Determine suspicion level
+  let suspicion = "Low";
+  let likely = "Human";
+  let color = "lime";
+
+  if (cps > 20) {
+    suspicion = "High";
+    likely = "Macro/Auto";
+    color = "red";
+  } else if (cps > 10) {
+    suspicion = "Medium";
+    likely = "Maybe Macro";
+    color = "orange";
+  }
+
+  suspicionText.textContent = suspicion;
+  suspicionText.style.color = color;
+  likelyText.textContent = likely;
+  likelyText.style.color = color;
+}
+
+function resetTest() {
+  clicks = 0;
+  startTime = null;
+  cpsHistory = [];
+  clicksText.textContent = 0;
+  timerText.textContent = "0.0";
+  cpsText.textContent = 0;
+  suspicionText.textContent = "Low";
+  suspicionText.style.color = "lime";
+  likelyText.textContent = "Human";
+  likelyText.style.color = "lime";
+  clearInterval(timerInterval);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function drawGraph() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.beginPath();
+  ctx.strokeStyle = "cyan";
+  ctx.lineWidth = 2;
+
+  const len = cpsHistory.length;
+  const maxPoints = canvas.width; // one point per pixel for smooth graph
+  const slice = cpsHistory.slice(-maxPoints);
+
+  for (let i=0; i<slice.length; i++) {
+    const x = (i / slice.length) * canvas.width;
+    const y = canvas.height - Math.min(slice[i]*10, canvas.height);
+    if (i===0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+</script>
+
+</body>
+</html>
